@@ -1,129 +1,274 @@
-// Select board
 const board = document.querySelector('.board');
+const scoreEl = document.getElementById("score");
+const highScoreEl = document.getElementById("high-score");
+const timeEl = document.getElementById("time");
 
 const blockSize = 50;
 
-// Calculate rows and cols
-const cols = Math.floor(board.clientWidth / blockSize);
-const rows = Math.floor(board.clientHeight / blockSize);
+let cols;
+let rows;
 
-// Store blocks in object
 const blocks = {};
 
-// Snake initial position
-const snake = [
-    { x: 1, y: 3 },
-    { x: 1, y: 4 },
-    { x: 1, y: 5 }
-];
 
-// Initial direction
+//GAME VARIABLES
+
+let snake = [];
 let direction = "right";
+let food = null;
 
+let score = 0;
+let highScore = localStorage.getItem("highScore") || 0;
 
-// ✅ Create board
-for (let row = 0; row < rows; row++) {
-    for (let col = 0; col < cols; col++) {
+let seconds = 0;
 
-        const block = document.createElement("div");
-        block.classList.add("block");
+let gameLoop = null;
+let timerLoop = null;
 
-        board.appendChild(block);
+let gameRunning = false;
 
-        // store using key
-        blocks[`${row}-${col}`] = block;
+//CREATE BOARD
 
-        // optional debug text
-        // block.innerText = `${row}-${col}`;
+function createBoard() {
+
+    board.innerHTML = "";
+
+    cols = Math.floor(board.clientWidth / blockSize);
+    rows = Math.floor(board.clientHeight / blockSize);
+
+    for (let row = 0; row < rows; row++) {
+        for (let col = 0; col < cols; col++) {
+
+            const block = document.createElement("div");
+            block.classList.add("block");
+
+            board.appendChild(block);
+
+            blocks[`${row}-${col}`] = block;
+        }
     }
+
+}
+//TIMER
+
+function startTimer() {
+
+    clearInterval(timerLoop);
+
+    timerLoop = setInterval(() => {
+
+        if (!gameRunning) return;
+
+        seconds++;
+
+        let mins = Math.floor(seconds / 60);
+        let secs = seconds % 60;
+
+        timeEl.innerText =
+            `${String(mins).padStart(2, "0")}-${String(secs).padStart(2, "0")}`;
+
+    }, 1000);
+
+}
+//FOOD
+
+function generateFood() {
+
+    let x, y;
+
+    do {
+        x = Math.floor(Math.random() * rows);
+        y = Math.floor(Math.random() * cols);
+    }
+    while (snake.some(seg => seg.x === x && seg.y === y));
+
+    food = { x, y };
+
 }
 
+//RENDER
 
-// ✅ Render snake
 function render() {
 
-    // Clear all blocks
     Object.values(blocks).forEach(block => {
         block.classList.remove("fill");
+        block.style.backgroundColor = "";
     });
 
-    // Draw snake
-    snake.forEach(segment => {
+    // draw snake
+    snake.forEach((segment, index) => {
 
         const key = `${segment.x}-${segment.y}`;
 
         if (blocks[key]) {
+
             blocks[key].classList.add("fill");
+
+            if (index === 0)
+                blocks[key].style.backgroundColor = "#00ff88";
+
         }
 
     });
+
+    // draw food
+    if (food) {
+
+        const key = `${food.x}-${food.y}`;
+
+        if (blocks[key])
+            blocks[key].style.backgroundColor = "red";
+
+    }
+
 }
 
 
-// ✅ Move snake
+// MOVE
+
 function move() {
 
-    const currentHead = snake[0];
+    if (!gameRunning) return;
+
+    const head = snake[0];
+
     let newHead;
 
-    if (direction === "left") {
-        newHead = { x: currentHead.x, y: currentHead.y - 1 };
-    }
-    else if (direction === "right") {
-        newHead = { x: currentHead.x, y: currentHead.y + 1 };
-    }
-    else if (direction === "up") {
-        newHead = { x: currentHead.x - 1, y: currentHead.y };
-    }
-    else if (direction === "down") {
-        newHead = { x: currentHead.x + 1, y: currentHead.y };
-    }
+    if (direction === "left")
+        newHead = { x: head.x, y: head.y - 1 };
 
-    // Wall collision check
+    else if (direction === "right")
+        newHead = { x: head.x, y: head.y + 1 };
+
+    else if (direction === "up")
+        newHead = { x: head.x - 1, y: head.y };
+
+    else if (direction === "down")
+        newHead = { x: head.x + 1, y: head.y };
+
+
+    // WALL COLLISION
     if (
         newHead.x < 0 ||
         newHead.y < 0 ||
         newHead.x >= rows ||
         newHead.y >= cols
     ) {
-        alert("Game Over");
-        clearInterval(gameLoop);
+        gameOver();
         return;
     }
+    // SELF COLLISION
+    if (snake.some(seg => seg.x === newHead.x && seg.y === newHead.y)) {
+        gameOver();
+        return;
+    }
+    // FOOD COLLISION
+    if (food &&
+        newHead.x === food.x &&
+        newHead.y === food.y) {
 
-    // Add new head
-    snake.unshift(newHead);
+        snake.unshift(newHead);
 
-    // Remove tail
-    snake.pop();
+        score += 10;
 
-    // Render snake
+        scoreEl.innerText = score;
+
+        if (score > highScore) {
+
+            highScore = score;
+
+            localStorage.setItem("highScore", highScore);
+
+            highScoreEl.innerText = highScore;
+        }
+
+        generateFood();
+
+    }
+    else {
+
+        snake.unshift(newHead);
+
+        snake.pop();
+
+    }
+
     render();
 }
+//GAME OVER
 
+function gameOver() {
 
-// ✅ Keyboard controls
-document.addEventListener("keydown", (event) => {
+    gameRunning = false;
 
-    if (event.key === "ArrowLeft" && direction !== "right") {
+    clearInterval(gameLoop);
+    clearInterval(timerLoop);
+
+    alert("Game Over");
+}
+
+//START GAME
+
+function startGame() {
+
+    gameRunning = true;
+
+    snake = [
+        { x: 1, y: 5 },
+        { x: 1, y: 4 },
+        { x: 1, y: 3 }
+    ];
+
+    direction = "right";
+
+    score = 0;
+    seconds = 0;
+
+    scoreEl.innerText = score;
+    highScoreEl.innerText = highScore;
+    timeEl.innerText = "00-00";
+
+    generateFood();
+
+    clearInterval(gameLoop);
+    clearInterval(timerLoop);
+
+    gameLoop = setInterval(move, 300);
+    startTimer();
+    render();
+}
+//RESTART
+
+function restartGame() {
+    startGame();
+}
+//KEYBOARD
+
+document.addEventListener("keydown", (e) => {
+
+    if (!gameRunning) return;
+
+    if (e.key === "ArrowLeft" && direction !== "right")
         direction = "left";
-    }
-    else if (event.key === "ArrowRight" && direction !== "left") {
+
+    else if (e.key === "ArrowRight" && direction !== "left")
         direction = "right";
-    }
-    else if (event.key === "ArrowUp" && direction !== "down") {
+
+    else if (e.key === "ArrowUp" && direction !== "down")
         direction = "up";
-    }
-    else if (event.key === "ArrowDown" && direction !== "up") {
+
+    else if (e.key === "ArrowDown" && direction !== "up")
         direction = "down";
-    }
 
 });
 
 
-// ✅ Start game loop
-const gameLoop = setInterval(move, 400);
+// ================= INIT =================
 
+window.onload = () => {
 
-// Initial render
-render();
+    createBoard();
+
+    startGame();
+
+};

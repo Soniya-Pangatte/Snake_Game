@@ -80,3 +80,31 @@ section .infos{
 .fill{
     background-color: var(--bg-fill-color);
 }
+
+
+.info button {
+    background-color: transparent;
+    color: var(--text-primary-color);
+    border: 1px solid var(--border-primary-color);
+    padding: var(--space-sm) var(--space-md);
+    border-radius: var(--border-radius-sm);
+    font-size: 16px;
+    cursor: pointer;
+    transition: all 0.25s ease;
+
+}
+.info button:hover {
+
+    background-color: var(--bg-fill-color);
+
+    color: var(--bg-primary-color);
+
+    transform: scale(1.05);
+
+}
+/* Click effect */
+.info button:active {
+
+    transform: scale(0.95);
+
+}
